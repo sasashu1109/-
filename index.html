@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>栃木・那須エリア 幹事向け撮影スポットマップ（全22選）</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Leaflet カスタムマーカーピン */
+    .custom-pin-wrapper {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .custom-pin {
+      width: 32px;
+      height: 32px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .custom-pin span {
+      transform: rotate(45deg);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .custom-pin-wrapper:hover .custom-pin,
+    .custom-pin.active-pin {
+      transform: rotate(-45deg) scale(1.22);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      z-index: 999 !important;
+    }
+
+    .custom-pin.route-selected {
+      ring: 3px solid #facc15;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.65), 0 6px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ルート順バッジ */
+    .route-order-badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 18px;
+      height: 18px;
+      background-color: #eab308;
+      color: #0f172a;
+      border: 2px solid #ffffff;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+
+    /* Leaflet ポップアップカスタマイズ */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 12px 28px -4px rgba(15, 23, 42, 0.2), 0 4px 10px -2px rgba(15, 23, 42, 0.1) !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 290px !important;
+    }
+    .leaflet-popup-close-button {
+      color: #ffffff !important;
+      top: 8px !important;
+      right: 10px !important;
+      font-size: 18px !important;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+
+    /* 移動目安ラインのツールチップ */
+    .segment-label {
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 9999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- アプリ全体コンテナ -->
+  <div class="flex flex-col h-screen overflow-hidden">
+
+    <!-- トップヘッダー＆エリア切替ナビゲーション -->
+    <header class="bg-white border-b border-slate-200 shadow-sm z-30 flex-shrink-0">
+      <div class="max-w-full mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- ブランドタイトル -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <i class="fa-solid fa-map-location-dot text-base"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">栃木・那須 撮影スポット幹事マップ</h1>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                全22スポット収録
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden sm:block">位置関係・エリア間移動時間・周遊ルートを一目で比較</p>
+          </div>
+        </div>
+
+        <!-- エリア切替ズームボタン群 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 max-w-full" id="area-zoom-buttons">
+          <button onclick="flyToArea('all')" data-area-btn="all"
+            class="area-zoom-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-slate-800 text-white shadow-sm whitespace-nowrap">
+            <i class="fa-solid fa-expand text-[11px]"></i>
+            <span>全体表示 (22)</span>
+          </button>
+          <button onclick="flyToArea('日光エリア')" data-area-btn="日光エリア"
+            class="area-zoom-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 whitespace-nowrap">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span>
+            <span>日光 (5)</span>
+          </button>
+          <button onclick="flyToArea('宇都宮エリア')" data-area-btn="宇都宮エリア"
+            class="area-zoom-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 whitespace-nowrap">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
+            <span>宇都宮 (2)</span>
+          </button>
+          <button onclick="flyToArea('県南エリア')" data-area-btn="県南エリア"
+            class="area-zoom-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 whitespace-nowrap">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+            <span>県南 (2)</span>
+          </button>
+          <button onclick="flyToArea('那須エリア')" data-area-btn="那須エリア"
+            class="area-zoom-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 whitespace-nowrap">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>
+            <span>那須 (13)</span>
+          </button>
+        </div>
+
+        <!-- ルート比較モード切替ボタン -->
+        <div class="flex items-center gap-2">
+          <button id="toggle-route-mode-btn" onclick="toggleRouteMode()"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-50 shadow-sm whitespace-nowrap">
+            <i class="fa-solid fa-route"></i>
+            <span id="route-mode-label">ルート比較モード: OFF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 幹事向けエリア間移動目安バー（広域の距離感を一目で把握） -->
+      <div class="bg-slate-50 border-t border-slate-200/80 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 overflow-x-auto text-[11px] text-slate-600">
+        <div class="flex items-center gap-3 whitespace-nowrap">
+          <span class="font-bold text-slate-700 flex items-center gap-1">
+            <i class="fa-solid fa-car-side text-indigo-600"></i>
+            幹事メモ（エリア間 車移動目安）：
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span class="text-rose-600 font-bold">日光</span> ⇄ <span class="text-blue-600 font-bold">那須</span>：約85〜100km（高速利用 <strong>約1時間30分〜2時間</strong>）
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span class="text-rose-600 font-bold">日光</span> ⇄ <span class="text-emerald-600 font-bold">宇都宮</span>：約35〜45km（日光宇都宮道路 <strong>約40〜50分</strong>）
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span class="text-emerald-600 font-bold">宇都宮</span> ⇄ <span class="text-blue-600 font-bold">那須</span>：約65〜75km（東北道 <strong>約1時間〜1時間15分</strong>）
+          </span>
+          <span class="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span class="text-amber-600 font-bold">県南</span> ⇄ <span class="text-emerald-600 font-bold">宇都宮</span>：約35〜45km（東北道 <strong>約40〜50分</strong>）
+          </span>
+        </div>
+        <button onclick="showOrganizerGuideModal()" class="text-indigo-600 hover:text-indigo-800 font-semibold underline whitespace-nowrap flex-shrink-0">
+          周遊プランのコツ
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ領域（PC: 左サイドバー + 右地図 / スマホ: 上地図 + 下リスト） -->
+    <main class="flex-1 flex flex-col-reverse lg:flex-row overflow-hidden relative">
+
+      <!-- 左サイドバー：スポット一覧＆フィルター -->
+      <aside class="w-full lg:w-[390px] xl:w-[420px] h-[46%] lg:h-full bg-white border-t lg:border-t-0 lg:border-r border-slate-200 flex flex-col z-20 shadow-lg lg:shadow-none flex-shrink-0">
+        
+        <!-- 検索＆フィルターコントロール -->
+        <div class="p-3 bg-slate-50/90 border-b border-slate-200 space-y-2.5 flex-shrink-0">
+          <!-- キーワード検索 -->
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="search-input" oninput="applyFilters()" placeholder="スポット名・特徴（例：滝、花、動物、竹林...）"
+              class="w-full pl-8 pr-8 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <!-- エリアフィルター＆カテゴリーフィルター -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">エリア絞り込み</label>
+              <select id="area-filter" onchange="applyFilters()"
+                class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">すべてのエリア (22)</option>
+                <option value="日光エリア">日光エリア (5)</option>
+                <option value="宇都宮エリア">宇都宮エリア (2)</option>
+                <option value="県南エリア">県南エリア (2)</option>
+                <option value="那須エリア">那須エリア (13)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">カテゴリー絞り込み</label>
+              <select id="category-filter" onchange="applyFilters()"
+                class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">すべてのカテゴリー</option>
+                <option value="自然・絶景">自然・絶景 (11)</option>
+                <option value="花・季節の風景">花・季節の風景 (5)</option>
+                <option value="動物・牧場">動物・牧場 (3)</option>
+                <option value="歴史・街並み">歴史・街並み (3)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 件数表示＆クイックリセット -->
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+            <span>表示中: <strong id="visible-count" class="text-slate-800">22</strong> / 22 スポット</span>
+            <button onclick="resetAllFilters()" class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left text-[10px]"></i> フィルター解除
+            </button>
+          </div>
+        </div>
+
+        <!-- スポット一覧スクロールリスト -->
+        <div id="spot-list-container" class="flex-1 overflow-y-auto p-2.5 space-y-2 bg-slate-50/40">
+          <!-- JavaScriptで動的に生成 -->
+        </div>
+      </aside>
+
+      <!-- 右メイン領域：インタラクティブ地図＋ルート比較パネル -->
+      <div class="flex-1 h-[54%] lg:h-full relative">
+        <!-- Leaflet 地図コンテナ -->
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- 地図右上：タイルレイヤー切替＆凡例カード -->
+        <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2 pointer-events-none">
+          <!-- 地図スタイル切替ピル -->
+          <div class="bg-white/95 backdrop-blur-sm p-1 rounded-xl shadow-md border border-slate-200 flex items-center gap-1 pointer-events-auto">
+            <button onclick="switchBaseLayer('osm')" id="layer-btn-osm"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition">
+              標準地図 (道路・IC)
+            </button>
+            <button onclick="switchBaseLayer('gsi')" id="layer-btn-gsi"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+              国土地理院地図
+            </button>
+            <button onclick="switchBaseLayer('pale')" id="layer-btn-pale"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+              淡色地図 (ルート見やすい)
+            </button>
+          </div>
+
+          <!-- エリア色分け凡例 -->
+          <div class="bg-white/95 backdrop-blur-sm px-3 py-2 rounded-xl shadow-md border border-slate-200 text-[11px] pointer-events-auto hidden sm:block">
+            <div class="font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-layer-group text-slate-400"></i> エリア別ピン凡例
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-4">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block border border-white shadow-sm"></span>日光エリア</span>
+                <span class="text-slate-400 font-mono">No.1〜5</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block border border-white shadow-sm"></span>宇都宮エリア</span>
+                <span class="text-slate-400 font-mono">No.6〜7</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block border border-white shadow-sm"></span>県南エリア</span>
+                <span class="text-slate-400 font-mono">No.8〜9</span>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block border border-white shadow-sm"></span>那須エリア</span>
+                <span class="text-slate-400 font-mono">No.10〜22</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 地図左下/右下：幹事向け「ルート比較・移動目安」フローティングパネル -->
+        <div id="route-planner-panel"
+          class="hidden absolute bottom-4 left-3 right-3 sm:left-auto sm:right-3 sm:w-[370px] bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-indigo-200 z-20 overflow-hidden transition-all">
+          
+          <!-- パネルヘッダー -->
+          <div class="bg-gradient-to-r from-indigo-600 to-blue-600 px-3.5 py-2.5 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-route text-amber-300"></i>
+              <span class="text-xs font-bold">幹事ルート比較・車移動シミュレーター</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="clearRoute()" class="text-[11px] bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded font-medium transition">
+                クリア
+              </button>
+              <button onclick="toggleRouteMode()" class="text-white/80 hover:text-white px-1">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 合計距離・移動時間サマリー -->
+          <div class="p-3 bg-indigo-50/70 border-b border-indigo-100">
+            <div id="route-empty-msg" class="text-xs text-slate-600 flex items-start gap-2">
+              <i class="fa-solid fa-hand-pointer text-indigo-500 mt-0.5"></i>
+              <span>地図上のピン、またはリストの「<strong>+ ルート追加</strong>」を順番にクリックすると、区間ごとの距離と車移動の目安時間を自動計算します。</span>
+            </div>
+
+            <div id="route-summary-stats" class="hidden space-y-2">
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-white p-2 rounded-xl border border-indigo-100 shadow-sm">
+                  <div class="text-[10px] text-slate-500">経由スポット</div>
+                  <div class="text-sm font-bold text-slate-800"><span id="route-stop-count">0</span> 箇所</div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-indigo-100 shadow-sm">
+                  <div class="text-[10px] text-slate-500">直線距離合計</div>
+                  <div class="text-sm font-bold text-indigo-700"><span id="route-total-dist">0.0</span> km</div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-indigo-100 shadow-sm">
+                  <div class="text-[10px] text-slate-500">車移動目安</div>
+                  <div class="text-sm font-bold text-emerald-700" id="route-total-time">0分</div>
+                </div>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-tight">
+                ※実走距離（直線×約1.35倍）および山道・一般道/高速の混在を考慮した概算目安です。
+              </p>
+            </div>
+          </div>
+
+          <!-- 選択済みスポット一覧（順序入れ替え可能） -->
+          <div id="route-stops-list" class="max-h-48 overflow-y-auto p-2.5 space-y-1.5 divide-y divide-slate-100">
+            <!-- JSで動的生成 -->
+          </div>
+
+          <!-- Googleマップで複数経由ルートを一括表示ボタン -->
+          <div id="route-gmaps-action" class="hidden p-2.5 bg-slate-50 border-t border-slate-200">
+            <a id="open-gmaps-multi-route" href="#" target="_blank" rel="noopener noreferrer"
+              class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-brands fa-google text-amber-400"></i>
+              <span>この順番でGoogleマップの経路を開く</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 幹事向け周遊プランガイドモーダル -->
+  <div id="guide-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-compass text-amber-400"></i>
+          <h2 class="text-sm font-bold">幹事向け：栃木・那須エリア 距離感と周遊のコツ</h2>
+        </div>
+        <button onclick="closeOrganizerGuideModal()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs text-slate-700 leading-relaxed max-h-[75vh] overflow-y-auto">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+          <div class="font-bold flex items-center gap-1.5 mb-1">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            最重要ポイント：日光エリアと那須エリアの距離感
+          </div>
+          <p>
+            地図上で見ると同じ栃木県北部ですが、<strong>日光エリア（No.1〜5）と那須エリア（No.10〜22）は約90km離れており、車で片道1時間30分〜2時間</strong>かかります。1日で両方を巡ると移動時間が長くなるため、<strong>「日光＋宇都宮」</strong>または<strong>「那須エリア集中」</strong>で組むのが幹事として失敗しないコツです。
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="font-bold text-slate-900 text-xs border-b pb-1">エリア別の所要時間・まとまり具合</h3>
+          <ul class="space-y-2">
+            <li class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px] mt-0.5 flex-shrink-0">日光 (5件)</span>
+              <span><strong>東照宮・憾満ヶ淵（市街地）</strong>と<strong>華厳の滝・中禅寺湖・戦場ヶ原（奥日光）</strong>の間には「いろは坂（片道約20〜30分）」があります。紅葉シーズンは渋滞を見込んで計画しましょう。</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold text-[10px] mt-0.5 flex-shrink-0">那須 (13件)</span>
+              <span>那須ICから那須湯本・茶臼岳方面へ一本道（県道17号）沿いにスポットが集中しています。<strong>もみじ谷大吊橋（塩原）</strong>や<strong>沼ッ原湿原</strong>は少し西側に離れているため、ルート比較モードで順番を確認するのがおすすめです。</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px] mt-0.5 flex-shrink-0">宇都宮 (2件)</span>
+              <span><strong>大谷資料館</strong>と<strong>若山農場</strong>は車で約15分の距離。東北道「宇都宮IC」からすぐのため、日光や那須へ向かう途中の立ち寄りスポットに最適です。</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[10px] mt-0.5 flex-shrink-0">県南 (2件)</span>
+              <span>首都圏からのアクセスが抜群。北関東自動車道を使えば、<strong>あしかがフラワーパーク</strong>と<strong>蔵の街（栃木市）</strong>は約30分で結べます。</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeOrganizerGuideModal()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alertの代替） -->
+  <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+    <i class="fa-solid fa-circle-info text-amber-400"></i>
+    <span id="toast-message">通知メッセージ</span>
+  </div>
+
+  <script>
+    /**
+     * 全22スポットのマスターデータ（正確な緯度経度・エリア・カテゴリー・URL付き）
+     */
+    const SPOTS_DATA = [
+      // ■ 日光エリア（5件）
+      {
+        id: 1,
+        name: "華厳の滝",
+        area: "日光エリア",
+        category: "自然・絶景",
+        lat: 36.7380,
+        lng: 139.5019,
+        description: "高さ約97mの迫力ある滝。自然風景や水しぶきの撮影におすすめ。",
+        url: "https://www.nikko-kankou.org/spot/5/"
+      },
+      {
+        id: 2,
+        name: "中禅寺湖",
+        area: "日光エリア",
+        category: "自然・絶景",
+        lat: 36.7386,
+        lng: 139.4673,
+        description: "山々に囲まれた湖。水面の反射や湖畔の風景が魅力。",
+        url: "https://www.nikko-kankou.org/"
+      },
+      {
+        id: 3,
+        name: "戦場ヶ原",
+        area: "日光エリア",
+        category: "自然・絶景",
+        lat: 36.7836,
+        lng: 139.4426,
+        description: "広大な湿原と木道、山並みが広がる自然スポット。",
+        url: "https://www.nikko-kankou.org/"
+      },
+      {
+        id: 4,
+        name: "憾満ヶ淵",
+        area: "日光エリア",
+        category: "歴史・街並み",
+        lat: 36.7525,
+        lng: 139.5881,
+        description: "渓流沿いに並ぶ地蔵や苔むした岩など、幻想的な風景が撮れる。",
+        url: "https://www.nikko-kankou.org/"
+      },
+      {
+        id: 5,
+        name: "日光東照宮",
+        area: "日光エリア",
+        category: "歴史・街並み",
+        lat: 36.7581,
+        lng: 139.5988,
+        description: "豪華な建築や彫刻、歴史的な建造物を撮影できる世界遺産。",
+        url: "https://www.toshogu.jp/"
+      },
+
+      // ■ 宇都宮エリア（2件）
+      {
+        id: 6,
+        name: "大谷資料館",
+        area: "宇都宮エリア",
+        category: "自然・絶景",
+        lat: 36.5973,
+        lng: 139.8214,
+        description: "巨大な地下採掘場跡。地下神殿のような空間で、光と影を生かした撮影ができる。",
+        url: "https://www.oya909.co.jp/"
+      },
+      {
+        id: 7,
+        name: "若竹の杜 若山農場",
+        area: "宇都宮エリア",
+        category: "自然・絶景",
+        lat: 36.6186,
+        lng: 139.8837,
+        description: "広大な竹林が広がるスポット。竹林の奥行きや木漏れ日の撮影におすすめ。",
+        url: "https://www.wakayamafarm.com/"
+      },
+
+      // ■ 県南エリア（2件）
+      {
+        id: 8,
+        name: "あしかがフラワーパーク",
+        area: "県南エリア",
+        category: "花・季節の風景",
+        lat: 36.3156,
+        lng: 139.5194,
+        description: "四季折々の花が楽しめる。冬季のイルミネーション撮影も魅力。",
+        url: "https://www.ashikaga.co.jp/"
+      },
+      {
+        id: 9,
+        name: "蔵の街（栃木市）",
+        area: "県南エリア",
+        category: "歴史・街並み",
+        lat: 36.3814,
+        lng: 139.7327,
+        description: "蔵造りの建物や巴波川沿いの街並みが特徴。レトロなスナップ写真におすすめ。",
+        url: "https://www.tochigi-kankou.or.jp/"
+      },
+
+      // ■ 那須エリア（13件）
+      {
+        id: 10,
+        name: "那須ロープウェイ",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 37.1228,
+        lng: 139.9698,
+        description: "茶臼岳の9合目まで約4分で登れるロープウェイ。山頂からは那須連山や関東平野を一望できる。雄大な山岳風景の撮影におすすめ。",
+        url: "https://www.nasu-ropeway.jp/"
+      },
+      {
+        id: 11,
+        name: "那須平成の森",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 37.1167,
+        lng: 139.9972,
+        description: "かつての那須御用邸用地の一部を一般開放した自然公園。豊かな森林や木漏れ日、遊歩道など、自然を生かした撮影が楽しめる。",
+        url: "https://nasuheisei-f.jp/"
+      },
+      {
+        id: 12,
+        name: "駒止の滝",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 37.1128,
+        lng: 139.9856,
+        description: "那須を代表する美しい滝。約20mの高さから流れ落ちる滝と周囲の自然が魅力。新緑や紅葉の時期がおすすめ。",
+        url: "https://nasuheisei-f.jp/"
+      },
+      {
+        id: 13,
+        name: "乙女の滝",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 37.0583,
+        lng: 139.9278,
+        description: "落差約10数mの美しい滝。水の流れや岩肌、周囲の緑など、自然風景の撮影におすすめ。",
+        url: "https://nasushiobara-kanko.jp/spots/11706/"
+      },
+      {
+        id: 14,
+        name: "沼ッ原湿原",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 37.1086,
+        lng: 139.9367,
+        description: "標高約1,230mに位置する湿原。湿原の草花や木道、周囲の山々など、開放感のある風景を撮影できる。",
+        url: "https://nasushiobara-kanko.jp/"
+      },
+      {
+        id: 15,
+        name: "もみじ谷大吊橋",
+        area: "那須エリア",
+        category: "自然・絶景",
+        lat: 36.9839,
+        lng: 139.8736,
+        description: "全長320mの大きな吊橋。塩原渓谷の自然を一望でき、特に紅葉シーズンは湖面と山々の美しい景色が楽しめる。",
+        url: "https://nasushiobara-kanko.jp/spots/%E3%82%82%E3%81%BF%E3%81%98%E8%B0%B7%E5%A4%A7%E5%90%8A%E6%A9%8B/"
+      },
+      {
+        id: 16,
+        name: "那須どうぶつ王国",
+        area: "那須エリア",
+        category: "動物・牧場",
+        lat: 37.1258,
+        lng: 140.0442,
+        description: "アルパカ、ペンギン、カピバラ、猛禽類など、さまざまな動物を撮影できる動物園。動物写真に挑戦したい人におすすめ。",
+        url: "https://nasu-oukoku.com/"
+      },
+      {
+        id: 17,
+        name: "那須高原 南ヶ丘牧場",
+        area: "那須エリア",
+        category: "動物・牧場",
+        lat: 37.0819,
+        lng: 139.9911,
+        description: "入場無料の観光牧場。馬や羊などの動物との触れ合いや、牧場らしい風景を撮影できる。",
+        url: "https://www.minamigaoka.co.jp/"
+      },
+      {
+        id: 18,
+        name: "那須高原りんどう湖ファミリー牧場",
+        area: "那須エリア",
+        category: "動物・牧場",
+        lat: 37.0547,
+        lng: 140.0253,
+        description: "りんどう湖を中心としたレジャー施設。湖と那須連山の風景、牧場の動物、遊覧船などを撮影できる。",
+        url: "https://www.rindo.co.jp/"
+      },
+      {
+        id: 19,
+        name: "那須フラワーワールド",
+        area: "那須エリア",
+        category: "花・季節の風景",
+        lat: 37.1147,
+        lng: 140.0381,
+        description: "那須連山を背景に、広大な花畑が広がる観光施設。季節によって異なる花が咲き、色鮮やかな風景写真が撮れる。",
+        url: "https://www.nasuflowerworld.com/"
+      },
+      {
+        id: 20,
+        name: "八幡ツツジ群落",
+        area: "那須エリア",
+        category: "花・季節の風景",
+        lat: 37.1014,
+        lng: 140.0039,
+        description: "那須高原に広がるツツジの群落。5月〜6月頃には赤やピンクの花が一面に咲き、見応えのある景色になる。",
+        url: "https://www.nasukogen.org/smt/charm/"
+      },
+      {
+        id: 21,
+        name: "那須高原展望台（恋人の聖地）",
+        area: "那須エリア",
+        category: "花・季節の風景",
+        lat: 37.0989,
+        lng: 139.9978,
+        description: "標高約1,048mに位置する展望スポット。那須高原や関東平野を見渡せ、夕景や夜景の撮影にもおすすめ。",
+        url: "https://www.nasukogen.org/smt/charm/"
+      },
+      {
+        id: 22,
+        name: "那須フラワーワールド周辺の高原風景",
+        area: "那須エリア",
+        category: "花・季節の風景",
+        lat: 37.1155,
+        lng: 140.0360,
+        description: "那須連山を背景に広がる牧草地や高原の風景。季節や天候によって違った雰囲気の写真を撮影できる。",
+        url: "https://www.nasukogen.org/"
+      }
+    ];
+
+    /**
+     * エリアごとのカラーテーマ定義
+     */
+    const AREA_STYLES = {
+      "日光エリア": {
+        hex: "#e11d48", // rose-600
+        badgeBg: "bg-rose-100",
+        badgeText: "text-rose-700",
+        border: "border-rose-200",
+        headerBg: "from-rose-600 to-rose-500"
+      },
+      "宇都宮エリア": {
+        hex: "#059669", // emerald-600
+        badgeBg: "bg-emerald-100",
+        badgeText: "text-emerald-700",
+        border: "border-emerald-200",
+        headerBg: "from-emerald-600 to-emerald-500"
+      },
+      "県南エリア": {
+        hex: "#f59e0b", // amber-500
+        badgeBg: "bg-amber-100",
+        badgeText: "text-amber-800",
+        border: "border-amber-200",
+        headerBg: "from-amber-500 to-orange-500"
+      },
+      "那須エリア": {
+        hex: "#2563eb", // blue-600
+        badgeBg: "bg-blue-100",
+        badgeText: "text-blue-700",
+        border: "border-blue-200",
+        headerBg: "from-blue-600 to-indigo-600"
+      }
+    };
+
+    // グローバル状態管理
+    let map;
+    let baseLayers = {};
+    let currentBaseLayerKey = 'osm';
+    let markersMap = {}; // spot.id -> L.Marker
+    let activeSpotId = null;
+
+    // ルート比較機能の状態
+    let isRouteMode = false;
+    let selectedRouteIds = []; // 選択されたspot.idの配列
+    let routePolyline = null;
+    let segmentTooltips = [];
+
+    /**
+     * 初期化処理
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderMarkers(SPOTS_DATA);
+      renderSpotList(SPOTS_DATA);
+      fitAllSpots(false);
+    });
+
+    /**
+     * Leaflet地図の初期化とベースタイルレイヤーの設定
+     */
+    function initMap() {
+      map = L.map('map', {
+        center: [36.75, 139.80],
+        zoom: 9,
+        zoomControl: false
+      });
+
+      // ズームコントロールを左上に配置
+      L.control.zoom({ position: 'topleft' }).addTo(map);
+
+      // 1. OpenStreetMap 標準地図（道路・ICが分かりやすい）
+      baseLayers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      });
+
+      // 2. 国土地理院 標準地図（地形・標高・山岳ルート把握に最適）
+      baseLayers.gsi = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'
+      });
+
+      // 3. 国土地理院 淡色地図（ピンとルート線が見やすいシンプル背景）
+      baseLayers.pale = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'
+      });
+
+      baseLayers.osm.addTo(map);
+
+      // スケールバー（距離感の目安）を追加
+      L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+    }
+
+    /**
+     * ベース地図タイルの切り替え
+     */
+    function switchBaseLayer(key) {
+      if (currentBaseLayerKey === key) return;
+      map.removeLayer(baseLayers[currentBaseLayerKey]);
+      baseLayers[key].addTo(map);
+      currentBaseLayerKey = key;
+
+      // ボタンの見た目更新
+      ['osm', 'gsi', 'pale'].forEach(k => {
+        const btn = document.getElementById(`layer-btn-${k}`);
+        if (k === key) {
+          btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition";
+        } else {
+          btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition";
+        }
+      });
+    }
+
+    /**
+     * カスタムピンアイコンを生成
+     */
+    function createCustomPinIcon(spot) {
+      const style = AREA_STYLES[spot.area];
+      const routeIdx = selectedRouteIds.indexOf(spot.id);
+      const isSelectedInRoute = routeIdx !== -1;
+      const isActive = activeSpotId === spot.id;
+
+      const orderBadgeHtml = isSelectedInRoute
+        ? `<div class="route-order-badge">${routeIdx + 1}</div>`
+        : '';
+
+      const html = `
+        <div class="relative flex items-center justify-center">
+          ${orderBadgeHtml}
+          <div class="custom-pin ${isActive ? 'active-pin' : ''} ${isSelectedInRoute ? 'route-selected' : ''}"
+               style="background-color: ${style.hex};">
+            <span>${spot.id}</span>
+          </div>
+        </div>
+      `;
+
+      return L.divIcon({
+        className: 'custom-pin-wrapper',
+        html: html,
+        iconSize: [32, 32],
+        iconAnchor: [16, 32],
+        popupAnchor: [0, -32]
+      });
+    }
+
+    /**
+     * ポップアップHTMLの生成
+     */
+    function buildPopupContent(spot) {
+      const style = AREA_STYLES[spot.area];
+      const routeIdx = selectedRouteIds.indexOf(spot.id);
+      const isSelected = routeIdx !== -1;
+      const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(spot.name)}&query_place_id=&center=${spot.lat},${spot.lng}`;
+      const googleMapsDirUrl = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`;
+
+      return `
+        <div class="font-sans text-slate-800">
+          <div class="bg-gradient-to-r ${style.headerBg} px-3.5 py-2.5 text-white">
+            <div class="flex items-center gap-1.5 text-[10px] font-semibold opacity-95 mb-0.5">
+              <span class="bg-white/25 px-1.5 py-0.5 rounded">No.${spot.id}</span>
+              <span>${spot.area}</span>
+              <span>•</span>
+              <span>${spot.category}</span>
+            </div>
+            <h3 class="text-sm font-bold leading-snug pr-4">${spot.name}</h3>
+          </div>
+
+          <div class="p-3.5 space-y-3 bg-white">
+            <p class="text-xs text-slate-600 leading-relaxed">
+              ${spot.description}
+            </p>
+
+            <div class="flex flex-col gap-1.5 pt-1">
+              <button onclick="toggleSpotInRoute(${spot.id})"
+                class="w-full py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  isSelected
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm'
+                }">
+                <i class="fa-solid ${isSelected ? 'fa-check' : 'fa-plus'}"></i>
+                <span>${isSelected ? `ルート選択中（${routeIdx + 1}番目）解除する` : '幹事ルート比較に追加する'}</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <a href="${spot.url}" target="_blank" rel="noopener noreferrer"
+                  class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1 transition">
+                  <i class="fa-solid fa-globe text-slate-500"></i>
+                  <span>公式HP</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                </a>
+                <a href="${googleMapsDirUrl}" target="_blank" rel="noopener noreferrer"
+                  class="py-1.5 px-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold flex items-center justify-center gap-1 transition">
+                  <i class="fa-solid fa-diamond-turn-right"></i>
+                  <span>Googleマップ</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * 地図上にマーカーを描画
+     */
+    function renderMarkers(spots) {
+      // 既存マーカーをクリア
+      Object.values(markersMap).forEach(marker => map.removeLayer(marker));
+      markersMap = {};
+
+      spots.forEach(spot => {
+        const marker = L.marker([spot.lat, spot.lng], {
+          icon: createCustomPinIcon(spot),
+          title: `${spot.id}. ${spot.name}`
+        });
+
+        marker.bindPopup(() => buildPopupContent(spot), {
+          maxWidth: 300,
+          closeButton: true
+        });
+
+        marker.on('click', () => {
+          setActiveSpot(spot.id, false);
+          if (isRouteMode) {
+            toggleSpotInRoute(spot.id);
+          }
+        });
+
+        marker.addTo(map);
+        markersMap[spot.id] = marker;
+      });
+    }
+
+    /**
+     * 全ピンのアイコン状態を最新化（選択状態やルート番号反映）
+     */
+    function refreshAllMarkerIcons() {
+      SPOTS_DATA.forEach(spot => {
+        const marker = markersMap[spot.id];
+        if (marker) {
+          marker.setIcon(createCustomPinIcon(spot));
+        }
+      });
+    }
+
+    /**
+     * サイドバーのスポット一覧を描画
+     */
+    function renderSpotList(spots) {
+      const container = document.getElementById('spot-list-container');
+      document.getElementById('visible-count').textContent = spots.length;
+
+      if (spots.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 text-slate-500">
+            <i class="fa-solid fa-map-pin text-2xl text-slate-300 mb-2"></i>
+            <p class="text-xs font-medium">条件に一致するスポットが見つかりませんでした。</p>
+            <button onclick="resetAllFilters()" class="mt-2 text-xs text-indigo-600 font-semibold underline">
+              すべてのスポットを表示する
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = spots.map(spot => {
+        const style = AREA_STYLES[spot.area];
+        const routeIdx = selectedRouteIds.indexOf(spot.id);
+        const isInRoute = routeIdx !== -1;
+        const isActive = activeSpotId === spot.id;
+
+        return `
+          <div id="spot-card-${spot.id}" onclick="focusSpot(${spot.id})"
+            class="group bg-white rounded-xl p-3 border transition-all cursor-pointer hover:shadow-md ${
+              isActive
+                ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm'
+                : 'border-slate-200 hover:border-slate-300'
+            }">
+            <div class="flex items-start gap-2.5">
+              <!-- 番号バッジ -->
+              <div class="w-7 h-7 rounded-lg text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm mt-0.5"
+                   style="background-color: ${style.hex};">
+                ${spot.id}
+              </div>
+
+              <!-- スポット情報 -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center flex-wrap gap-1.5 mb-1">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${style.badgeBg} ${style.badgeText}">
+                    ${spot.area}
+                  </span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600">
+                    ${spot.category}
+                  </span>
+                  ${isInRoute ? `
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                      ルート ${routeIdx + 1}番目
+                    </span>
+                  ` : ''}
+                </div>
+
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition truncate">
+                  ${spot.name}
+                </h3>
+
+                <p class="text-[11px] text-slate-600 line-clamp-2 mt-1 leading-relaxed">
+                  ${spot.description}
+                </p>
+
+                <!-- アクションバー -->
+                <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-100" onclick="event.stopPropagation()">
+                  <button onclick="toggleSpotInRoute(${spot.id})"
+                    class="px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition ${
+                      isInRoute
+                        ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                        : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                    }">
+                    <i class="fa-solid ${isInRoute ? 'fa-check' : 'fa-plus'} text-[10px]"></i>
+                    <span>${isInRoute ? 'ルート解除' : 'ルート追加'}</span>
+                  </button>
+
+                  <div class="flex items-center gap-2">
+                    <a href="${spot.url}" target="_blank" rel="noopener noreferrer"
+                      class="text-[11px] text-slate-500 hover:text-indigo-600 font-medium flex items-center gap-1">
+                      <span>公式HP</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    </a>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}" target="_blank" rel="noopener noreferrer"
+                      class="text-[11px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1">
+                      <span>地図</span>
+                      <i class="fa-solid fa-location-arrow text-[9px]"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 検索・エリア・カテゴリーフィルターの適用
+     */
+    function applyFilters() {
+      const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+      const area = document.getElementById('area-filter').value;
+      const category = document.getElementById('category-filter').value;
+
+      // 検索クリアボタンの表示制御
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (keyword.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      const filtered = SPOTS_DATA.filter(spot => {
+        const matchArea = area === 'all' || spot.area === area;
+        const matchCategory = category === 'all' || spot.category === category;
+        const matchKeyword =
+          !keyword ||
+          spot.name.toLowerCase().includes(keyword) ||
+          spot.description.toLowerCase().includes(keyword) ||
+          spot.area.toLowerCase().includes(keyword) ||
+          spot.category.toLowerCase().includes(keyword);
+        return matchArea && matchCategory && matchKeyword;
+      });
+
+      renderMarkers(filtered);
+      renderSpotList(filtered);
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('area-filter').value = 'all';
+      document.getElementById('category-filter').value = 'all';
+      applyFilters();
+      flyToArea('all');
+    }
+
+    /**
+     * 特定スポットへズーム＆ポップアップ表示
+     */
+    function focusSpot(spotId) {
+      const spot = SPOTS_DATA.find(s => s.id === spotId);
+      if (!spot) return;
+
+      setActiveSpot(spotId, true);
+
+      // フィルターで非表示になっていた場合は全表示に戻す
+      if (!markersMap[spotId]) {
+        document.getElementById('area-filter').value = 'all';
+        document.getElementById('category-filter').value = 'all';
+        document.getElementById('search-input').value = '';
+        applyFilters();
+      }
+
+      map.flyTo([spot.lat, spot.lng], 13, {
+        duration: 0.9
+      });
+
+      setTimeout(() => {
+        if (markersMap[spotId]) {
+          markersMap[spotId].openPopup();
+        }
+      }, 350);
+    }
+
+    /**
+     * アクティブスポット状態の更新
+     */
+    function setActiveSpot(spotId, scrollList = true) {
+      activeSpotId = spotId;
+      refreshAllMarkerIcons();
+      applyFilters();
+
+      if (scrollList) {
+        const card = document.getElementById(`spot-card-${spotId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    /**
+     * エリアごとのズーム移動
+     */
+    function flyToArea(areaName) {
+      // 上部ボタンのアクティブ表示切替
+      document.querySelectorAll('.area-zoom-btn').forEach(btn => {
+        if (btn.dataset.areaBtn === areaName) {
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-700');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-700');
+        }
+      });
+
+      if (areaName === 'all') {
+        fitAllSpots(true);
+        return;
+      }
+
+      const areaSpots = SPOTS_DATA.filter(s => s.area === areaName);
+      if (areaSpots.length === 0) return;
+
+      const bounds = L.latLngBounds(areaSpots.map(s => [s.lat, s.lng]));
+      map.flyToBounds(bounds, {
+        padding: [65, 65],
+        maxZoom: 13,
+        duration: 0.9
+      });
+    }
+
+    function fitAllSpots(animate = true) {
+      const bounds = L.latLngBounds(SPOTS_DATA.map(s => [s.lat, s.lng]));
+      if (animate) {
+        map.flyToBounds(bounds, { padding: [50, 50], duration: 0.9 });
+      } else {
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+
+    /**
+     * 幹事向け「ルート比較・移動目安」モードの切り替え
+     */
+    function toggleRouteMode() {
+      isRouteMode = !isRouteMode;
+      const btn = document.getElementById('toggle-route-mode-btn');
+      const label = document.getElementById('route-mode-label');
+      const panel = document.getElementById('route-planner-panel');
+
+      if (isRouteMode) {
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white border border-indigo-700 shadow-md whitespace-nowrap";
+        label.textContent = "ルート比較モード: ON";
+        panel.classList.remove('hidden');
+        showToast("ルート比較モードON：ピンをクリックすると順番に経路と移動時間を計算します");
+      } else {
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-indigo-700 border border-indigo-300 hover:bg-indigo-50 shadow-sm whitespace-nowrap";
+        label.textContent = "ルート比較モード: OFF";
+        panel.classList.add('hidden');
+      }
+    }
+
+    /**
+     * スポットをルートに追加・解除
+     */
+    function toggleSpotInRoute(spotId) {
+      // ルート比較パネルを自動表示
+      if (!isRouteMode) {
+        isRouteMode = true;
+        const btn = document.getElementById('toggle-route-mode-btn');
+        const label = document.getElementById('route-mode-label');
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-indigo-600 text-white border border-indigo-700 shadow-md whitespace-nowrap";
+        label.textContent = "ルート比較モード: ON";
+        document.getElementById('route-planner-panel').classList.remove('hidden');
+      }
+
+      const idx = selectedRouteIds.indexOf(spotId);
+      const spot = SPOTS_DATA.find(s => s.id === spotId);
+
+      if (idx === -1) {
+        selectedRouteIds.push(spotId);
+        showToast(`「${spot.name}」をルート ${selectedRouteIds.length}番目に追加しました`);
+      } else {
+        selectedRouteIds.splice(idx, 1);
+        showToast(`「${spot.name}」をルートから解除しました`);
+      }
+
+      updateRouteVisualization();
+      refreshAllMarkerIcons();
+      applyFilters();
+
+      // 開いているポップアップがあれば内容更新
+      if (markersMap[spotId] && markersMap[spotId].isPopupOpen()) {
+        markersMap[spotId].setPopupContent(buildPopupContent(spot));
+      }
+    }
+
+    /**
+     * 選択順序の入れ替え
+     */
+    function moveRouteStop(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= selectedRouteIds.length) return;
+
+      const temp = selectedRouteIds[index];
+      selectedRouteIds[index] = selectedRouteIds[targetIndex];
+      selectedRouteIds[targetIndex] = temp;
+
+      updateRouteVisualization();
+      refreshAllMarkerIcons();
+      applyFilters();
+    }
+
+    /**
+     * ルート全クリア
+     */
+    function clearRoute() {
+      selectedRouteIds = [];
+      updateRouteVisualization();
+      refreshAllMarkerIcons();
+      applyFilters();
+      showToast("ルート選択をクリアしました");
+    }
+
+    /**
+     * 2点間の直線距離（Haversine公式・km）と車移動目安時間（分）の計算
+     */
+    function calculateSegmentMetrics(spotA, spotB) {
+      const R = 6371; // 地球半径 km
+      const dLat = (spotB.lat - spotA.lat) * Math.PI / 180;
+      const dLng = (spotB.lng - spotA.lng) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(spotA.lat * Math.PI / 180) *
+          Math.cos(spotB.lat * Math.PI / 180) *
+          Math.sin(dLng / 2) *
+          Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const straightKm = R * c;
+
+      // 栃木・那須の道路事情（山道・一般道・高速）を考慮した実走距離係数 1.35倍
+      const estimatedRoadKm = straightKm * 1.35;
+
+      // 長距離（35km以上）は高速道路利用想定（平均55km/h）、短中距離は一般道・山道想定（平均35km/h）
+      const avgSpeedKmh = estimatedRoadKm >= 35 ? 55 : 35;
+      const estimatedMinutes = Math.max(5, Math.round((estimatedRoadKm / avgSpeedKmh) * 60));
+
+      return {
+        straightKm,
+        estimatedRoadKm,
+        estimatedMinutes
+      };
+    }
+
+    /**
+     * 分数を「○時間○分」にフォーマット
+     */
+    function formatDuration(minutes) {
+      if (minutes < 60) return `約${minutes}分`;
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return m === 0 ? `約${h}時間` : `約${h}時間${m}分`;
+    }
+
+    /**
+     * 地図上のポリライン・区間ラベル・サイドパネルのルートUIを更新
+     */
+    function updateRouteVisualization() {
+      // 既存の線と区間ツールチップを削除
+      if (routePolyline) {
+        map.removeLayer(routePolyline);
+        routePolyline = null;
+      }
+      segmentTooltips.forEach(t => map.removeLayer(t));
+      segmentTooltips = [];
+
+      const emptyMsg = document.getElementById('route-empty-msg');
+      const statsBox = document.getElementById('route-summary-stats');
+      const stopsList = document.getElementById('route-stops-list');
+      const gmapsAction = document.getElementById('route-gmaps-action');
+
+      if (selectedRouteIds.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        statsBox.classList.add('hidden');
+        gmapsAction.classList.add('hidden');
+        stopsList.innerHTML = '';
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      statsBox.classList.remove('hidden');
+
+      const routeSpots = selectedRouteIds.map(id => SPOTS_DATA.find(s => s.id === id));
+      const latLngs = routeSpots.map(s => [s.lat, s.lng]);
+
+      // 地図上にルートライン描画
+      if (latLngs.length >= 2) {
+        routePolyline = L.polyline(latLngs, {
+          color: '#4f46e5',
+          weight: 4.5,
+          opacity: 0.85,
+          dashArray: '8, 8',
+          lineJoin: 'round'
+        }).addTo(map);
+      }
+
+      let totalStraightKm = 0;
+      let totalMinutes = 0;
+      let listHtml = '';
+
+      routeSpots.forEach((spot, index) => {
+        const style = AREA_STYLES[spot.area];
+
+        // 前のスポットからの区間計算
+        if (index > 0) {
+          const prevSpot = routeSpots[index - 1];
+          const metrics = calculateSegmentMetrics(prevSpot, spot);
+          totalStraightKm += metrics.straightKm;
+          totalMinutes += metrics.estimatedMinutes;
+
+          // 中間地点に区間目安バッジを表示
+          const midLat = (prevSpot.lat + spot.lat) / 2;
+          const midLng = (prevSpot.lng + spot.lng) / 2;
+          const tooltip = L.tooltip({
+            permanent: true,
+            direction: 'center',
+            className: 'segment-label'
+          })
+            .setLatLng([midLat, midLng])
+            .setContent(`車 ${formatDuration(metrics.estimatedMinutes)} (${metrics.straightKm.toFixed(1)}km)`)
+            .addTo(map);
+
+          segmentTooltips.push(tooltip);
+
+          // リスト内の区間移動コネクタ
+          listHtml += `
+            <div class="py-1 pl-6 flex items-center gap-1.5 text-[10px] text-indigo-700 font-semibold bg-indigo-50/40">
+              <i class="fa-solid fa-arrow-down text-indigo-400"></i>
+              <span>直線 ${metrics.straightKm.toFixed(1)}km / 車目安 <strong>${formatDuration(metrics.estimatedMinutes)}</strong></span>
+            </div>
+          `;
+        }
+
+        listHtml += `
+          <div class="py-1.5 px-1 flex items-center justify-between gap-2 bg-white">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="focusSpot(${spot.id})">
+              <span class="w-5 h-5 rounded-full bg-amber-400 text-slate-900 font-extrabold text-[11px] flex items-center justify-center flex-shrink-0 shadow-sm">
+                ${index + 1}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-800 truncate">${spot.name}</div>
+                <div class="text-[10px] text-slate-500 flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full inline-block" style="background-color:${style.hex}"></span>
+                  <span>${spot.area} (No.${spot.id})</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="moveRouteStop(${index}, -1)" ${index === 0 ? 'disabled' : ''}
+                class="w-6 h-6 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 text-[10px] flex items-center justify-center" title="上へ">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+              <button onclick="moveRouteStop(${index}, 1)" ${index === routeSpots.length - 1 ? 'disabled' : ''}
+                class="w-6 h-6 rounded hover:bg-slate-100 disabled:opacity-30 text-slate-600 text-[10px] flex items-center justify-center" title="下へ">
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+              <button onclick="toggleSpotInRoute(${spot.id})"
+                class="w-6 h-6 rounded hover:bg-rose-50 text-rose-500 text-[10px] flex items-center justify-center" title="削除">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('route-stop-count').textContent = routeSpots.length;
+      document.getElementById('route-total-dist').textContent = totalStraightKm.toFixed(1);
+      document.getElementById('route-total-time').textContent = routeSpots.length >= 2 ? formatDuration(totalMinutes) : '—';
+      stopsList.innerHTML = listHtml;
+
+      // 2箇所以上選択時、Googleマップの複数経由地ルートURLを生成
+      if (routeSpots.length >= 2) {
+        gmapsAction.classList.remove('hidden');
+        const origin = `${routeSpots[0].lat},${routeSpots[0].lng}`;
+        const destination = `${routeSpots[routeSpots.length - 1].lat},${routeSpots[routeSpots.length - 1].lng}`;
+        const waypoints = routeSpots
+          .slice(1, -1)
+          .map(s => `${s.lat},${s.lng}`)
+          .join('|');
+
+        let gmapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+        if (waypoints) {
+          gmapsUrl += `&waypoints=${encodeURIComponent(waypoints)}`;
+        }
+        document.getElementById('open-gmaps-multi-route').href = gmapsUrl;
+      } else {
+        gmapsAction.classList.add('hidden');
+      }
+    }
+
+    /**
+     * 幹事ガイドモーダル開閉
+     */
+    function showOrganizerGuideModal() {
+      document.getElementById('guide-modal').classList.remove('hidden');
+    }
+
+    function closeOrganizerGuideModal() {
+      document.getElementById('guide-modal').classList.add('hidden');
+    }
+
+    /**
+     * トースト通知表示
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
